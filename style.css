@@ -41,6 +41,8 @@ h1{font-family:'Source Serif 4',Georgia,serif;font-weight:400;letter-spacing:-.0
 .q:first-of-type{border-top:0;padding-top:4px}
 .qt{font-size:16px;font-weight:600;line-height:1.35}
 .qh{font-size:13px;color:var(--faint);font-weight:400;margin-left:4px}
+.optl{display:inline-block;margin-left:8px;padding:2px 9px;border-radius:99px;background:var(--soft);color:var(--mute);font-size:12px;font-weight:500;vertical-align:1px;white-space:nowrap}
+.q.miss .qt{color:#C8431A}
 .scale{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;margin-top:10px}
 .nps{display:grid;grid-template-columns:repeat(11,1fr);gap:4px;margin-top:10px}
 .scale button,.nps button{background:var(--soft);border-radius:12px;height:46px;font-size:17px;font-weight:600;transition:background .12s,color .12s}
@@ -74,6 +76,7 @@ textarea:focus,input.other:focus{border-color:var(--blue);background:#fff}
 
 /* Финал */
 .done h1{font-size:42px}
+.cta b{display:block;font-size:20px;margin-bottom:10px}
 .cta{margin-top:14px;background:#FDE7DF;border-radius:20px;padding:14px 16px;font-size:15px;line-height:1.4}
 .note{font-size:12px;color:var(--faint);text-align:center;margin-top:12px;line-height:1.45}
 #confetti{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:50}

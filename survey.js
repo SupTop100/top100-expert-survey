@@ -18,7 +18,17 @@
   };
   let st = { step: -1, a: {} };
   if (!PREVIEW) { try { st = JSON.parse(ls.get('_draft')) || st; } catch (e) {} }
-  let view = 'start', err = '', sending = false;
+  let view = 'start', err = '', sending = false, miss = [];
+  // Обязательные вопросы блока без ответа (Лиза 22.12)
+  const missing = i => S.blocks[i].q.filter(q => q.req && (st.a[q.id] === undefined || (typeof st.a[q.id] === 'string' && !st.a[q.id].trim()))).map(q => q.id);
+  function showMissing(i) {
+    miss = missing(i);
+    if (!miss.length) return false;
+    view = 'block'; st.step = i;
+    err = 'Ответьте, пожалуйста, на отмеченные вопросы — и пойдём дальше.';
+    render(); document.getElementById('q-' + miss[0]).scrollIntoView({ block: 'center' });
+    return true;
+  }
   const save = () => ls.set('_draft', JSON.stringify(st));
 
   // Счётчик открытий и отправок (тот же, что у игры): только событие и источник
@@ -54,7 +64,7 @@
       <p class="lead">${esc(S.lead)}</p>
       <div class="meta"><span>${N} коротких блоков</span><span>анонимно</span>${CFG.closeAt ? `<span>${closeText()}</span>` : ''}</div>
       <div class="blocks">${S.blocks.map(b => `<div><i style="background:${COLORS[b.color]}"></i>${esc(b.title)}</div>`).join('')}</div>
-      <p class="small">Можно отвечать не на всё: пропущенный вопрос — тоже нормально. Имя указывать не обязательно: поле для него есть в конце. Если после опроса захочется обсудить какие-то моменты или идеи — будем рады вашему сообщению в чате.</p>
+      <p class="small">Если после опроса захочется обсудить какие-то моменты или идеи — будем рады вашему сообщению в чате.</p>
       <div class="nav"><button class="next" data-go="${cont ? st.step : 0}">${cont ? 'Продолжить с блока ' + (st.step + 1) : 'Начать'}</button></div>
     </div>`;
   }
@@ -82,7 +92,7 @@
     else if (q.type === 'multi') body = opts(q, v, true);
     else if (q.type === 'text') body = `<textarea data-t="${q.id}" maxlength="1500" placeholder="${esc(q.placeholder || '')}">${esc(v || '')}</textarea>`;
     else if (q.type === 'name') body = `<input class="other" type="text" autocomplete="name" data-t="${q.id}" maxlength="80" aria-label="${esc(q.text)}" placeholder="${esc(q.placeholder || '')}" value="${esc(v || '')}"><p class="small">${esc(q.note || '')}</p>`;
-    return `<div class="q"><div class="qt">${esc(q.text)}${q.hint ? `<span class="qh">${esc(q.hint)}</span>` : ''}</div>${body}</div>`;
+    return `<div class="q ${miss.includes(q.id) ? 'miss' : ''}" id="q-${q.id}"><div class="qt">${esc(q.text)}${q.req ? '' : '<span class="optl">необязательно</span>'}${q.hint ? `<span class="qh">${esc(q.hint)}</span>` : ''}</div>${body}</div>`;
   }
   function block(i) {
     const b = S.blocks[i], last = i === N - 1;
@@ -96,15 +106,18 @@
       <button class="next" ${last ? 'data-send="1"' : `data-go="${i + 1}"`} ${sending ? 'disabled' : ''}>${last ? (sending ? 'Отправляем…' : 'Отправить') : 'Далее'}</button></div>
     </div>`;
   }
+  // До каникул команды 28.12; до выхода поста и в день выхода — 4 дня
+  function daysLeft() {
+    const msk = Math.floor((Date.now() + 3 * 36e5) / 864e5);
+    const n = Math.min(4, Math.floor(Date.parse('2026-12-28T00:00:00Z') / 864e5) - msk);
+    return n > 0 ? `До новогодних каникул ${n} ${n === 1 ? 'день' : 'дня'}!` : 'Новогодние каникулы начались!';
+  }
   function done(again) {
-    const back = CFG.backUrl ? `<a class="next" href="${esc(CFG.backUrl)}">Вернуться в канал</a>`
-      : '<p class="small" style="text-align:center">Закройте окно опроса — вы вернётесь к посту в канале.</p>';
     return `${header('Опрос · анонимно')}
     <div class="card done">
       <h1>Спасибо!</h1>
-      <p class="lead">${again ? 'Вы уже ответили на этот опрос.' : 'Ответы у нас.'}</p>
-      <div class="cta">Вернитесь к посту в канале и поставьте 🔥, если опрос был несложным. А если захочется обсудить какие-то моменты или идеи — будем рады вашему сообщению в чате.</div>
-      <div style="margin-top:12px">${back}</div>
+      <p class="lead">${again ? 'Вы уже ответили на этот опрос. Спасибо, что нашли время' : 'Спасибо, что нашли время заполнить форму'}, и за то, что выбираете нас.</p>
+      ${CFG.newsUrl ? `<div class="cta"><b>${daysLeft()}</b><a class="next" href="${esc(CFG.newsUrl)}">Что успеть до праздников</a></div>` : ''}
     </div>
     <p class="note">Сохраняем только ответы и имя, если вы его указали. Контакты и IP не сохраняем.</p>`;
   }
@@ -122,7 +135,8 @@
     else app.innerHTML = block(st.step);
   }
   function go(i) {
-    err = '';
+    if (view === 'block' && i > st.step && showMissing(st.step)) return;
+    err = ''; miss = [];
     if (i < 0) { view = 'start'; } else { view = 'block'; st.step = i; save(); }
     render(); window.scrollTo(0, 0);
   }
@@ -140,12 +154,15 @@
       st.a[id] = st.a[id] === val ? undefined : val;
       if (st.a[id] === undefined) delete st.a[id];
     }
+    miss = miss.filter(x => x !== id); if (!miss.length) err = '';
     save();
     const y = window.scrollY; render(); window.scrollTo(0, y);
   }
   function payload() {
     const a = {};
+    const ids = S.blocks.flatMap(b => b.q).flatMap(q => [q.id, q.id + '_other']);
     for (const [k, v] of Object.entries(st.a)) {
+      if (!ids.includes(k)) continue;
       if (typeof v === 'string' && !v.trim()) continue;
       if (Array.isArray(v) && !v.length) continue;
       a[k] = typeof v === 'string' ? v.trim() : v;
@@ -154,7 +171,7 @@
   }
   async function send() {
     const a = payload();
-    if (!Object.keys(a).some(k => k !== 'name')) { err = 'Ответьте хотя бы на один вопрос — и можно отправлять.'; render(); return; }
+   for (let i = 0; i < N; i++) if (showMissing(i)) return;
     if (PREVIEW) { view = 'done'; render(); confetti(); window.scrollTo(0, 0); return; }
     if (!CFG.answerUrl) { err = 'Опрос пока не принимает ответы. Загляните чуть позже — ответы сохранены на этом устройстве.'; render(); return; }
     sending = true; err = ''; render();
