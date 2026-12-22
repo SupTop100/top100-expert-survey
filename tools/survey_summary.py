@@ -84,8 +84,12 @@ def summarize(S, rows, title):
                 for t in others:
                     out.append(f"  - свой вариант: «{t}»")
             elif q["type"] == "text":
-                for t in vals:
-                    out.append(f"- «{t}»")
+                for r in rows:
+                    if q["id"] in r["a"]:
+                        who = r["a"].get("name")
+                        out.append(f"- «{r['a'][q['id']]}»" + (f" — {who}" if who else ""))
+            elif q["type"] == "name":
+                out += [f"- {t}" for t in vals]
             out.append("")
     return out
 

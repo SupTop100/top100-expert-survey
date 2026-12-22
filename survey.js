@@ -1,5 +1,5 @@
 // Опрос экспертов TOP100 (Лиза 15.12.2026). Вопросы — questions.js, настройки — config.js.
-// Анонимно: не спрашиваем имя и контакты, наружу уходят только ответы и источник (?src=channel / team).
+// Анонимно, пока эксперт сам не заполнит необязательное поле «Имя» (Лиза 22.12). Наружу уходят только ответы и источник (?src=channel / team).
 (function () {
   const S = window.SURVEY, CFG = window.SURVEY_CONFIG || {};
   const QS = new URLSearchParams(location.search);
@@ -54,7 +54,7 @@
       <p class="lead">${esc(S.lead)}</p>
       <div class="meta"><span>${N} коротких блоков</span><span>анонимно</span>${CFG.closeAt ? `<span>${closeText()}</span>` : ''}</div>
       <div class="blocks">${S.blocks.map(b => `<div><i style="background:${COLORS[b.color]}"></i>${esc(b.title)}</div>`).join('')}</div>
-      <p class="small">Можно отвечать не на всё: пропущенный вопрос — тоже нормально. Если после опроса захочется обсудить какие-то моменты или идеи — будем рады вашему сообщению в чате.</p>
+      <p class="small">Можно отвечать не на всё: пропущенный вопрос — тоже нормально. Имя указывать не обязательно: поле для него есть в конце. Если после опроса захочется обсудить какие-то моменты или идеи — будем рады вашему сообщению в чате.</p>
       <div class="nav"><button class="next" data-go="${cont ? st.step : 0}">${cont ? 'Продолжить с блока ' + (st.step + 1) : 'Начать'}</button></div>
     </div>`;
   }
@@ -81,6 +81,7 @@
     else if (q.type === 'single') body = opts(q, v, false);
     else if (q.type === 'multi') body = opts(q, v, true);
     else if (q.type === 'text') body = `<textarea data-t="${q.id}" maxlength="1500" placeholder="${esc(q.placeholder || '')}">${esc(v || '')}</textarea>`;
+    else if (q.type === 'name') body = `<input class="other" type="text" autocomplete="name" data-t="${q.id}" maxlength="80" aria-label="${esc(q.text)}" placeholder="${esc(q.placeholder || '')}" value="${esc(v || '')}"><p class="small">${esc(q.note || '')}</p>`;
     return `<div class="q"><div class="qt">${esc(q.text)}${q.hint ? `<span class="qh">${esc(q.hint)}</span>` : ''}</div>${body}</div>`;
   }
   function block(i) {
@@ -101,15 +102,15 @@
     return `${header('Опрос · анонимно')}
     <div class="card done">
       <h1>Спасибо!</h1>
-      <p class="lead">${again ? 'Вы уже ответили на опрос — спасибо!' : 'Ответы у нас.'} Итоги расскажем в канале.</p>
+      <p class="lead">${again ? 'Вы уже ответили на этот опрос.' : 'Ответы у нас.'}</p>
       <div class="cta">Вернитесь к посту в канале и поставьте 🔥, если опрос был несложным. А если захочется обсудить какие-то моменты или идеи — будем рады вашему сообщению в чате.</div>
       <div style="margin-top:12px">${back}</div>
     </div>
-    <p class="note">Опрос анонимный: мы не знаем, кто отвечал. Сохраняем только ответы — без контактов и IP.</p>`;
+    <p class="note">Сохраняем только ответы и имя, если вы его указали. Контакты и IP не сохраняем.</p>`;
   }
   function closed() {
     return `${header('Опрос')}<div class="card done"><h1>Опрос завершён</h1>
-      <p class="lead">Спасибо всем, кто ответил! Итоги расскажем в канале.</p></div>`;
+      <p class="lead">Спасибо всем, кто ответил!</p></div>`;
   }
 
   // ── отрисовка и действия ──────────────────────────────────────────────────
@@ -153,7 +154,7 @@
   }
   async function send() {
     const a = payload();
-    if (!Object.keys(a).length) { err = 'Ответьте хотя бы на один вопрос — и можно отправлять.'; render(); return; }
+    if (!Object.keys(a).some(k => k !== 'name')) { err = 'Ответьте хотя бы на один вопрос — и можно отправлять.'; render(); return; }
     if (PREVIEW) { view = 'done'; render(); confetti(); window.scrollTo(0, 0); return; }
     if (!CFG.answerUrl) { err = 'Опрос пока не принимает ответы. Загляните чуть позже — ответы сохранены на этом устройстве.'; render(); return; }
     sending = true; err = ''; render();
