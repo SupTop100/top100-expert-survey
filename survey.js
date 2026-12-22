@@ -77,7 +77,7 @@
     return s;
   }
   function opts(q, v, multi) {
-    const list = q.options.concat(q.none ? [q.none] : [], q.other ? [q.other] : []);
+    const list = q.options.concat(q.none || [], q.other ? [q.other] : []);
     const on = o => multi ? (v || []).includes(o) : v === o;
     let s = `<div class="opts">${list.map(o => `<button class="opt ${multi ? '' : 'r'} ${on(o) ? 'on' : ''}" data-q="${q.id}" data-o="${esc(o)}" aria-pressed="${on(o)}"><i></i><span>${esc(o)}</span></button>`).join('')}</div>`;
     if (q.other && on(q.other)) s += `<input class="other" data-t="${q.id}_other" maxlength="300" placeholder="Напишите свой вариант" value="${esc(st.a[q.id + '_other'] || '')}">`;
@@ -144,10 +144,11 @@
     const q = S.blocks.flatMap(b => b.q).find(x => x.id === id);
     if (!q) return;
     if (q.type === 'multi') {
+      const none = [].concat(q.none || []);   // исключающие варианты: один или список
       let cur = (st.a[id] || []).slice();
       if (cur.includes(val)) cur = cur.filter(x => x !== val);
-      else if (val === q.none) cur = [val];
-      else { cur = cur.filter(x => x !== q.none); cur.push(val); }
+      else if (none.includes(val)) cur = [val];
+      else { cur = cur.filter(x => !none.includes(x)); cur.push(val); }
       if (cur.length) st.a[id] = cur; else delete st.a[id];
       if (!cur.includes(q.other)) delete st.a[id + '_other'];
     } else {

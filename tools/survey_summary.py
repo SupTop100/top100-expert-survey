@@ -76,7 +76,8 @@ def summarize(S, rows, title):
                 for v in vals:
                     for x in (v if isinstance(v, list) else [v]):
                         c[x] += 1
-                order = q["options"] + [x for x in (q.get("none"), q.get("other")) if x]
+                none = q.get("none") or []
+                order = q["options"] + (none if isinstance(none, list) else [none]) + [x for x in (q.get("other"),) if x]
                 for o in order + [x for x in c if x not in order]:
                     if c[o]:
                         out.append(f"- {o}: {pct(c[o], n)}")
